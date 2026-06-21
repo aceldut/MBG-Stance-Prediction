@@ -1,0 +1,568 @@
+{% extends "base.html" %} {% block title %}Overview Dashboard{% endblock %} {%
+block content %}
+<section class="pt-24 pb-16 px-6">
+  <div class="max-w-[95%] mx-auto">
+    <script id="json-stats" type="application/json">
+      {{ stats|tojson|safe }}
+    </script>
+    <script id="json-chart" type="application/json">
+      {{ chart_data|tojson|safe }}
+    </script>
+    <script id="json-chart-month" type="application/json">
+      {{ chart_by_month|tojson|safe }}
+    </script>
+    <script id="json-trend" type="application/json">
+      {{ trend_data|tojson|safe }}
+    </script>
+
+    <div
+      class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4"
+    >
+      <div>
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">
+          Overview Dashboard
+        </h1>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
+      <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
+        <p
+          class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1"
+        >
+          Total Data
+        </p>
+        <h3 class="text-2xl font-black text-slate-900">
+          {{ stats.total|format_number }}
+        </h3>
+      </div>
+      <div
+        class="p-5 rounded-3xl shadow-lg text-white transition-all duration-500 {% if stats.dominant_stance == 'PRO' %} bg-sky-600 {% elif stats.dominant_stance == 'KONTRA' %} bg-orange-500 {% else %} bg-slate-400 {% endif %}"
+      >
+        <p
+          class="text-[10px] font-bold opacity-80 uppercase tracking-widest mb-1"
+        >
+          Sikap Dominan
+        </p>
+        <h3 class="text-2xl font-black italic uppercase">
+          {{ stats.dominant_stance }}
+        </h3>
+      </div>
+      <div
+        class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm col-span-2 lg:col-span-1"
+      >
+        <p
+          class="text-[10px] font-bold text-sky-500 uppercase tracking-widest mb-1"
+        >
+          Isu Terpopuler
+        </p>
+        <h3 class="text-lg font-black text-slate-800 leading-tight">
+          {{ stats.top_topic }}
+        </h3>
+      </div>
+      <div
+        class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm border-l-4 border-l-sky-500"
+      >
+        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">
+          Total Pro
+        </p>
+        <h3 class="text-xl font-black text-sky-500">
+          {{ stats.pro|format_number }}
+        </h3>
+      </div>
+      <div
+        class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm border-l-4 border-l-slate-300"
+      >
+        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">
+          Total Netral
+        </p>
+        <h3 class="text-xl font-black text-slate-400">
+          {{ stats.netral|format_number }}
+        </h3>
+      </div>
+      <div
+        class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm border-l-4 border-l-orange-500"
+      >
+        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">
+          Total Kontra
+        </p>
+        <h3 class="text-xl font-black text-orange-500">
+          {{ stats.kontra|format_number }}
+        </h3>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-8 mb-8 items-stretch">
+      <!-- Distribusi Sikap -->
+      <div
+        class="bg-white border border-slate-200 p-8 rounded-[2.5rem] shadow-sm h-[420px] flex flex-col"
+      >
+        <h4 class="text-sm font-bold text-slate-800 mb-6 text-center">
+          Distribusi Sikap
+        </h4>
+
+        <div class="flex-1 flex flex-col items-center justify-center">
+          <div class="w-full max-w-[220px] h-[220px]">
+            <canvas id="donutSikap"></canvas>
+          </div>
+
+          <div
+            class="mt-6 flex gap-4 text-[10px] font-bold uppercase flex-wrap justify-center"
+          >
+            <div class="flex items-center gap-1.5">
+              <div class="w-3 h-3 bg-sky-500 rounded-sm"></div>
+              PRO
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="w-3 h-3 bg-slate-300 rounded-sm"></div>
+              NETRAL
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="w-3 h-3 bg-orange-500 rounded-sm"></div>
+              KONTRA
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Topik -->
+      <div
+        class="lg:col-span-2 bg-white border border-slate-200 p-8 rounded-[2.5rem] shadow-sm h-[420px] flex flex-col"
+      >
+        <div class="flex items-center justify-between mb-5">
+          <h4 class="text-sm font-bold text-slate-800">
+            Daftar Topik Hasil BERTopic
+          </h4>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-2 space-y-3">
+          {% for item in topic_cards %}
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+            <div class="flex items-start justify-between gap-4 mb-2">
+              <div class="flex items-start gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-black text-sm shrink-0"
+                >
+                  {{ item.rank }}
+                </div>
+
+                <div>
+                  <p
+                    class="text-[10px] font-bold text-slate-400 uppercase mb-1"
+                  >
+                    Topik
+                  </p>
+                  <h5 class="text-sm font-black text-slate-800 leading-snug">
+                    {{ item.topic }}
+                  </h5>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">
+                  Jumlah
+                </p>
+                <h5 class="text-lg font-black text-slate-800">
+                  {{ item.count|format_number }}
+                </h5>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mt-3">
+              {% for keyword in item.keywords %}
+              <span
+                class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-500"
+              >
+                {{ keyword }}
+              </span>
+              {% endfor %}
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center text-sm font-bold text-slate-400 py-10">
+            Belum ada data topik.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="bg-white border border-slate-200 p-8 rounded-[2.5rem] shadow-sm mb-8"
+    >
+      <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"
+      >
+        <h4 class="text-sm font-bold text-slate-800">Sikap Berdasarkan Isu</h4>
+
+        <select
+          id="filterBulanIsu"
+          class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-600 outline-none focus:ring-2 focus:ring-sky-500"
+        ></select>
+      </div>
+
+      <div class="h-[520px]">
+        <canvas id="barIsu"></canvas>
+      </div>
+    </div>
+
+    <div
+      class="bg-white border border-slate-200 p-8 rounded-[2.5rem] shadow-sm mb-8"
+    >
+      <h4 class="text-sm font-bold text-slate-800 mb-6 text-center">
+        Tren Sikap Berdasarkan Waktu
+      </h4>
+      <div class="h-[350px]"><canvas id="lineTren"></canvas></div>
+    </div>
+  </div>
+</section>
+{% endblock %} {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<script>
+  (function () {
+    "use strict";
+
+    document.addEventListener("DOMContentLoaded", function () {
+      try {
+        // MENGAMBIL DATA DARI CONTAINER (METODE AMAN)
+        const stats = JSON.parse(
+          document.getElementById("json-stats").textContent,
+        );
+        const chartData = JSON.parse(
+          document.getElementById("json-chart").textContent,
+        );
+        const trendData = JSON.parse(
+          document.getElementById("json-trend").textContent,
+        );
+        const chartByMonth = JSON.parse(
+          document.getElementById("json-chart-month").textContent,
+        );
+
+        const colors = { pro: "#0ea5e9", netral: "#cbd5e1", kontra: "#f97316" };
+
+        Chart.register(ChartDataLabels);
+
+        function getTotalDataset(dataArray) {
+          return dataArray.reduce((sum, value) => sum + Number(value || 0), 0);
+        }
+
+        function getMaxIssueTotal(data) {
+          if (!data || !data.labels) return 0;
+
+          return Math.max(
+            ...data.labels.map((_, i) => {
+              return (
+                Number(data.pro?.[i] || 0) +
+                Number(data.netral?.[i] || 0) +
+                Number(data.kontra?.[i] || 0)
+              );
+            }),
+            0,
+          );
+        }
+
+        const issueTotalLabelPlugin = {
+          id: "issueTotalLabelPlugin",
+          afterDatasetsDraw(chart) {
+            const { ctx, scales } = chart;
+            const xScale = scales.x;
+            const yScale = scales.y;
+
+            ctx.save();
+            ctx.font = "bold 11px sans-serif";
+            ctx.fillStyle = "#334155";
+            ctx.textBaseline = "middle";
+
+            chart.data.labels.forEach((label, index) => {
+              // PERBAIKAN DI SINI:
+              // Hanya jumlahkan dataset yang statusnya 'Visible' (tidak di-hide)
+              const total = chart.data.datasets.reduce(
+                (sum, dataset, datasetIndex) => {
+                  if (chart.isDatasetVisible(datasetIndex)) {
+                    return sum + Number(dataset.data[index] || 0);
+                  }
+                  return sum;
+                },
+                0,
+              );
+
+              if (total === 0) return;
+
+              // xPosition akan otomatis bergeser ke ujung batang yang masih terlihat
+              const xPosition = xScale.getPixelForValue(total);
+              const yPosition = yScale.getPixelForValue(index);
+
+              ctx.fillText(
+                total.toLocaleString("id-ID"),
+                xPosition + 8,
+                yPosition,
+              );
+            });
+
+            ctx.restore();
+          },
+        };
+
+        // 1. Donut Chart
+
+        const donutCanvas = document.getElementById("donutSikap");
+
+        if (donutCanvas) {
+          new Chart(donutCanvas, {
+            type: "pie",
+            data: {
+              labels: ["PRO", "NETRAL", "KONTRA"],
+              datasets: [
+                {
+                  data: [
+                    Number(stats.pro) || 0,
+                    Number(stats.netral) || 0,
+                    Number(stats.kontra) || 0,
+                  ],
+                  backgroundColor: [colors.pro, colors.netral, colors.kontra],
+                  borderWidth: 0,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: false,
+                },
+                datalabels: {
+                  color: function (context) {
+                    return context.dataIndex === 1 ? "#0f172a" : "#ffffff";
+                  },
+                  font: {
+                    weight: "bold",
+                    size: 12,
+                  },
+                  formatter: function (value, context) {
+                    const data = context.chart.data.datasets[0].data;
+                    const total = getTotalDataset(data);
+
+                    if (total === 0 || value === 0) return "";
+
+                    const percentage = ((value / total) * 100).toFixed(1);
+                    return percentage + "%";
+                  },
+                },
+              },
+            },
+          });
+        }
+
+        function wrapLabel(label, maxLength = 28) {
+          if (!label) return "";
+
+          const words = String(label).split(" ");
+          const lines = [];
+          let currentLine = "";
+
+          words.forEach((word) => {
+            if ((currentLine + " " + word).trim().length > maxLength) {
+              lines.push(currentLine.trim());
+              currentLine = word;
+            } else {
+              currentLine += " " + word;
+            }
+          });
+
+          if (currentLine.trim()) {
+            lines.push(currentLine.trim());
+          }
+
+          return lines;
+        }
+        const wrappedIssueLabels = chartData.labels.map((label) =>
+          wrapLabel(label, 28),
+        );
+
+        const filterBulanIsu = document.getElementById("filterBulanIsu");
+
+        const urutanBulan = {
+          Januari: 1,
+          Februari: 2,
+          Maret: 3,
+          April: 4,
+          Mei: 5,
+          Juni: 6,
+          Juli: 7,
+          Agustus: 8,
+          September: 9,
+          Oktober: 10,
+          November: 11,
+          Desember: 12,
+        };
+
+        function getMonthSortValue(label) {
+          if (label === "Semua Bulan") return 0;
+
+          const parts = label.split(" ");
+          const namaBulan = parts[0];
+          const tahun = parseInt(parts[1]) || 0;
+          const bulan = urutanBulan[namaBulan] || 0;
+
+          return tahun * 100 + bulan;
+        }
+
+        const monthOptions = Object.keys(chartByMonth)
+          .filter((month) => month !== "Semua Bulan")
+          .sort((a, b) => getMonthSortValue(a) - getMonthSortValue(b));
+
+        monthOptions.unshift("Semua Bulan");
+
+        filterBulanIsu.innerHTML = "";
+
+        monthOptions.forEach((month) => {
+          const option = document.createElement("option");
+          option.value = month;
+          option.textContent = month;
+          filterBulanIsu.appendChild(option);
+        });
+
+        // Default awal saat halaman dibuka
+        filterBulanIsu.value = "Semua Bulan";
+
+        function getWrappedLabels(data) {
+          return data.labels.map((label) => wrapLabel(label, 28));
+        }
+
+        let selectedIssueData = chartByMonth["Semua Bulan"] || chartData;
+
+        let barIsuChart = new Chart(document.getElementById("barIsu"), {
+          type: "bar",
+          plugins: [issueTotalLabelPlugin],
+          data: {
+            labels: getWrappedLabels(selectedIssueData),
+            datasets: [
+              {
+                label: "Pro",
+                data: selectedIssueData.pro,
+                backgroundColor: colors.pro,
+              },
+              {
+                label: "Netral",
+                data: selectedIssueData.netral,
+                backgroundColor: colors.netral,
+              },
+              {
+                label: "Kontra",
+                data: selectedIssueData.kontra,
+                backgroundColor: colors.kontra,
+              },
+            ],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "top",
+              },
+              datalabels: {
+                display: false,
+              },
+              tooltip: {
+                callbacks: {
+                  title: function (context) {
+                    const selectedMonth = filterBulanIsu.value || "Semua Bulan";
+                    const rawData =
+                      chartByMonth[selectedMonth] || selectedIssueData;
+                    return rawData.labels[context[0].dataIndex];
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                stacked: true,
+                beginAtZero: true,
+                suggestedMax: Math.ceil(
+                  getMaxIssueTotal(selectedIssueData) * 1.15,
+                ),
+                ticks: {
+                  precision: 0,
+                },
+              },
+              y: {
+                stacked: true,
+                ticks: {
+                  font: {
+                    size: 11,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        filterBulanIsu.addEventListener("change", function () {
+          const selectedMonth = this.value;
+          const newData = chartByMonth[selectedMonth];
+
+          barIsuChart.data.labels = getWrappedLabels(newData);
+          barIsuChart.data.datasets[0].data = newData.pro;
+          barIsuChart.data.datasets[1].data = newData.netral;
+          barIsuChart.data.datasets[2].data = newData.kontra;
+
+          barIsuChart.options.scales.x.suggestedMax = Math.ceil(
+            getMaxIssueTotal(newData) * 1.15,
+          );
+
+          barIsuChart.update();
+        });
+
+        // 3. Line Chart
+        new Chart(document.getElementById("lineTren"), {
+          type: "line",
+          data: {
+            labels: trendData.labels,
+            datasets: [
+              {
+                label: "Pro",
+                data: trendData.pro,
+                borderColor: colors.pro,
+                tension: 0.4,
+              },
+              {
+                label: "Netral",
+                data: trendData.netral,
+                borderColor: colors.netral,
+                tension: 0.4,
+              },
+              {
+                label: "Kontra",
+                data: trendData.kontra,
+                borderColor: colors.kontra,
+                tension: 0.4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            // --- TAMBAHKAN BAGIAN INI ---
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0, // Memaksa angka jadi bulat (tanpa koma)
+                  stepSize: 1, // Mengatur loncatan angka per 1 unit
+                },
+              },
+            },
+            // ----------------------------
+          },
+        });
+      } catch (err) {
+        console.error("Dashboard Render Error:", err);
+      }
+    });
+  })();
+</script>
+{% endblock %}
